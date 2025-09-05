@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>MiniGiochi Arcade+ — Animazioni & Inventario</title>
+<meta name="theme-color" content="#0b3aa4"/>
+<style>
+  :root{
+    --bg:#071033; --panel:#0b1b3a; --accent:#3ea1ff; --accent-2:#7be0ff; --good:#19d27c; --bad:#ff5563;
+    --txt:#ffffff; --muted:#aebed6; --glass: rgba(255,255,255,0.03);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial}
+  body{
+    background: radial-gradient(1000px 600px at -10% -10%, #06224a 0%, transparent 60%), linear-gradient(180deg,#061130,#071033);
+    color:var(--txt);
+  }
+
+  /* App layout */
+  .app{max-width:980px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+  header{position:sticky;top:0;padding:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);z-index:40;border-bottom:1px solid rgba(255,255,255,0.02)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 12px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800}
+  .brand .dot{width:12px;height:12px;border-radius:999px;background:var(--accent);box-shadow:0 8px 26px rgba(62,161,255,0.12)}
+  .badges{display:flex;gap:8px;align-items:center}
+  .badge{background:linear-gradient(180deg,#0e2a68,#07183a);padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);min-width:140px;text-align:right;box-shadow:0 6px 18px rgba(0,0,0,0.45)}
+  .badge .big{font-weight:900;font-size:18px}
+  .muted{color:var(--muted)}
+  main{padding:16px;flex:1}
+
+  /* screens */
+  .screen{display:none;opacity:0;transform:translateY(6px);transition:all .28s ease}
+  .screen.active{display:block;opacity:1;transform:none}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:14px;border:1px solid var(--glass);box-shadow:0 10px 30px rgba(0,0,0,0.45);margin-bottom:12px;overflow:hidden}
+
+  /* games grid */
+  .grid.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .game-btn{padding:14px;border-radius:12px;background:linear-gradient(180deg,#07225a,#08123a);border:1px solid rgba(62,161,255,0.08);cursor:pointer;position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s;display:flex;flex-direction:column;gap:6px}
+  .game-btn:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(11,63,140,0.35)}
+  .game-btn::after{content:'';position:absolute;left:-40%;top:-40%;width:140%;height:180%;transform:rotate(25deg);background:radial-gradient(closest-side, rgba(255,255,255,0.06), transparent 60%);animation:shine 6s linear infinite}
+  @keyframes shine{0%{transform:translateX(-30%) rotate(25deg)}100%{transform:translateX(30%) rotate(25deg)}}
+
+  /* buttons */
+  .btn{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:linear-gradient(180deg,#1e5aff,#0e3ec0);color:white;font-weight:800;cursor:pointer;transition:transform .12s ease,box-shadow .12s}
+  .btn:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(30,90,255,0.14)}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+  .btn.warn{background:linear-gradient(180deg,#ff6b7c,#de3347)}
+  .btn.good{background:linear-gradient(180deg,#19d27c,#0ea564)}
+
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .board{display:grid;gap:8px}
+  .cell{background:linear-gradient(180deg,#07163a,#061233);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);text-align:center}
+  .mole-area{position:relative;height:260px;border-radius:12px;border:1px dashed rgba(255,255,255,0.04);overflow:hidden}
+  .mole{position:absolute;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #7dffbd,#14c978);box-shadow:0 8px 20px rgba(0,0,0,0.5);cursor:pointer;transition:transform .12s}
+  .mole:active{transform:scale(.9)}
+
+  /* inventory */
+  .inventory{display:flex;flex-direction:column;gap:8px}
+  .inv-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:10px;background:linear-gradient(180deg,#081a3a,#05102a);border:1px solid rgba(255,255,255,0.03);animation:fadeIn .28s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .inv-left{display:flex;align-items:center;gap:10px}
+  .inv-icon{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .inv-meta{font-size:14px}
+  .count-bubble{background:rgba(255,255,255,0.06);padding:6px 8px;border-radius:999px;font-weight:800}
+
+  /* modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:120}
+  .modal{background:linear-gradient(180deg,#061431,#08193b);padding:18px;border-radius:12px;width:92%;max-width:420px;border:1px solid rgba(255,255,255,0.04)}
+  .modal h3{margin:0 0 8px 0}
+  .modal .row{margin-top:8px;justify-content:space-between}
+
+  /* wheel */
+  .wheel{width:260px;height:260px;border-radius:50%;border:6px solid rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center;margin:12px auto;transition:transform 4s cubic-bezier(.17,.67,.22,1)}
+  .pointer{width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-bottom:24px solid #ffd84a;margin:12px auto}
+
+  /* slot spin CSS helper */
+  .reel{width:72px;height:72px;border-radius:10px;background:#08173a;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.04);font-weight:800;transition:transform .18s}
+  .reel.spin{animation:spinAnim .4s linear infinite}
+  @keyframes spinAnim{0%{transform:translateY(0)}50%{transform:translateY(-8px)}100%{transform:translateY(0)}}
+
+  /* small helpers */
+  .small{font-size:12px;color:var(--muted)}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="topbar">
+      <div class="brand"><div class="dot"></div> MiniGiochi Arcade+</div>
+      <div class="badges">
+        <div class="badge"><div class="small muted">Punti</div><div class="big" id="ui-points">0</div></div>
+        <div class="badge"><div class="small muted">Moltiplicatore</div><div class="big" id="ui-mult">x1</div><div class="small muted" id="ui-mult-remaining"></div></div>
+        <div><button class="btn ghost" id="audio-toggle">Audio Off</button></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="screen-home" class="screen active">
+      <div class="card">
+        <h2>Seleziona un minigioco</h2>
+        <div class="grid games">
+          <div class="game-btn" data-game="clicker"><h3>Click Veloce</h3><p class="muted">Clicca più che puoi (7s)</p></div>
+          <div class="game-btn" data-game="reaction"><h3>Reazione</h3><p class="muted">Tocca appena verde (prematuro -10pt)</p></div>
+          <div class="game-btn" data-game="guess"><h3>Indovina Numero</h3><p class="muted">1–100 (ricompense variabili)</p></div>
+          <div class="game-btn" data-game="memory"><h3>Memory+</h3><p class="muted">Trova le coppie</p></div>
+          <div class="game-btn" data-game="quiz"><h3>Quiz 500+</h3><p class="muted">Varie categorie</p></div>
+          <div class="game-btn" data-game="tapseq"><h3>Tap Sequenziale</h3><p class="muted">Timer dal primo tocco</p></div>
+          <div class="game-btn" data-game="mole"><h3>Whac-a-Mole</h3><p class="muted">Tappa le talpe</p></div>
+          <div class="game-btn" data-game="simon"><h3>Ricorda Sequenza</h3><p class="muted">Simon: osserva e ripeti</p></div>
+          <div class="game-btn" data-game="wheel"><h3>Ruota Fortuna</h3><p class="muted">Costo 350 pt</p></div>
+          <div class="game-btn" data-game="slot"><h3>Slot Machine</h3><p class="muted">Costo 200 pt (3 uguali)</p></div>
+        </div>
+
+        <div style="margin-top:12px" class="row">
+          <button class="btn" id="open-shop">Apri Shop</button>
+          <button class="btn ghost" id="reset-progress">Reset progresso</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="screen-game" class="screen">
+      <div class="card" id="game-card"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="btn-replay">Rigioca</button>
+        <button class="btn ghost" id="btn-home">Torna alla Home</button>
+      </div>
+    </section>
+
+    <!-- SHOP -->
+    <section id="screen-shop" class="screen">
+      <div class="card">
+        <h3>Shop & Gadget</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <!-- Boosts are added as single items to inventory (can be activated later) -->
+          <div style="min-width:220px" class="card" aria-hidden>
+            <strong>X2</strong>
+            <div class="row" style="margin-top:8px">
+              <button class="btn" data-add='{"type":"boost","value":2,"games":1,"price":7,"label":"X2 (1 partita)","icon":"✌️"}'>1 partita — 7 pt</button>
+              <button class="btn" data-add='{"type":"boost","value":2,"games":2,"price":13,"label":"X2 (2 partite)","icon":"✌️"}'>2 partite — 13 pt</button>
+              <button class="btn" data-add='{"type":"boost","value":2,"games":-1,"price":1000,"label":"X2 Permanente","icon":"✌️"}'>Permanente — 1000 pt</button>
+            </div>
+          </div>
+
+          <div style="min-width:220px" class="card" aria-hidden>
+            <strong>X3</strong>
+            <div class="row" style="margin-top:8px">
+              <button class="btn" data-add='{"type":"boost","value":3,"games":1,"price":10,"label":"X3 (1 partita)","icon":"💥"}'>1 partita — 10 pt</button>
+              <button class="btn" data-add='{"type":"boost","value":3,"games":2,"price":18,"label":"X3 (2 partite)","icon":"💥"}'>2 partite — 18 pt</button>
+              <button class="btn" data-add='{"type":"boost","value":3,"games":-1,"price":1800,"label":"X3 Permanente","icon":"💥"}'>Permanente — 1800 pt</button>
+            </div>
+          </div>
+
+          <div style="min-width:220px" class="card" aria-hidden>
+            <strong>X4</strong>
+            <div class="row" style="margin-top:8px">
+              <button class="btn" data-add='{"type":"boost","value":4,"games":1,"price":15,"label":"X4 (1 partita)","icon":"⚡"}'>1 partita — 15 pt</button>
+              <button class="btn" data-add='{"type":"boost","value":4,"games":2,"price":28,"label":"X4 (2 partite)","icon":"⚡"}'>2 partite — 28 pt</button>
+              <button class="btn" data-add='{"type":"boost","value":4,"games":-1,"price":3750,"label":"X4 Permanente","icon":"⚡"}'>Permanente — 3750 pt</button>
+            </div>
+          </div>
+        </div>
+
+        <h4>Gadget (comprabili in quantità)</h4>
+        <div class="small muted">Clicca su un gadget per scegliere la quantità</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button class="btn" data-gadget='{"id":"bastone","label":"Bastone","price":2,"icon":"🪄"}'>Bastone — 2 pt</button>
+          <button class="btn" data-gadget='{"id":"acqua","label":"Acqua","price":100,"icon":"💧"}'>Acqua — 100 pt</button>
+          <button class="btn" data-gadget='{"id":"foto","label":"Foto Ricordo","price":1000,"icon":"📸"}'>Foto Ricordo — 1000 pt</button>
+          <button class="btn" data-gadget='{"id":"aria","label":"Aria","price":30,"icon":"🌬️"}'>Aria — 30 pt</button>
+          <button class="btn" data-gadget='{"id":"buconero","label":"Buco Nero","price":90,"icon":"🕳️"}'>Buco Nero — 90 pt</button>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <h4>Inventario</h4>
+          <div id="inventory-list" class="inventory"></div>
+          <small class="small muted">Gadget mostrati aggregati (es. "3 Bastone"). Boost mostrati singolarmente.</small>
+        </div>
+
+        <div style="margin-top:12px" class="row">
+          <button class="btn ghost" id="back-home-from-shop">Torna alla Home</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Modal per quantità -->
+<div id="modal-qty" style="display:none">
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3 id="modal-title">Quanti vuoi comprare?</h3>
+      <div style="margin-top:8px">
+        <label class="small muted">Quantità</label>
+        <input id="modal-qty-input" type="number" min="1" value="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);margin-top:6px;background:transparent;color:var(--txt)"/>
+        <div class="small muted" id="modal-price" style="margin-top:8px"></div>
+      </div>
+      <div class="row" style="margin-top:12px;justify-content:flex-end">
+        <button class="btn ghost" id="modal-cancel">Annulla</button>
+        <button class="btn" id="modal-confirm">Compra</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Single-file app: animations + shop gadget qty + aggregated inventory */
+document.addEventListener('DOMContentLoaded', ()=>{
+
+  /* ===== localStorage keys & state ===== */
+  const LS = {
+    points: 'mg_points_v5',
+    boostsActive: 'mg_boosts_active_v5',
+    quizUsed: 'mg_quiz_used_v5',
+    inventory: 'mg_inventory_v5' // inventory stores gadgets aggregated and boosts list
+  };
+
+  // inventory structure:
+  // { gadgets: { id: {id,label,icon,price,qty} , ... }, boosts: [ {uid,label,icon,meta:{value,games},price} , ... ] }
+  const defaultInventory = { gadgets: {}, boosts: [] };
+
+  const state = {
+    points: Number(localStorage.getItem(LS.points) || 0),
+    multiplier: 1,
+    remainingGames: 0,
+    boostsActive: JSON.parse(localStorage.getItem(LS.boostsActive) || '[]'),
+    quizUsed: new Set(JSON.parse(localStorage.getItem(LS.quizUsed) || '[]')),
+    inventory: JSON.parse(localStorage.getItem(LS.inventory) || JSON.stringify(defaultInventory)),
+    currentGame: null
+  };
+
+  /* ===== helpers ===== */
+  function persist(){
+    localStorage.setItem(LS.points, String(state.points));
+    localStorage.setItem(LS.boostsActive, JSON.stringify(state.boostsActive));
+    localStorage.setItem(LS.quizUsed, JSON.stringify(Array.from(state.quizUsed)));
+    localStorage.setItem(LS.inventory, JSON.stringify(state.inventory));
+    updateHeader();
+  }
+  function uid(){ return 'b_'+Date.now().toString(36)+'_'+Math.floor(Math.random()*9999); }
+  function toast(txt){ const t=document.createElement('div'); t.textContent=txt; Object.assign(t.style,{position:'fixed',left:'50%',bottom:'28px',transform:'translateX(-50%)',background:'#1ec7ff',color:'#001',padding:'8px 12px',borderRadius:'10px',fontWeight:800,zIndex:9999}); document.body.appendChild(t); setTimeout(()=>{t.style.transition='.3s'; t.style.opacity=0; setTimeout(()=>t.remove(),300)},1200); }
+  function beep(freq=440,dur=0.06,vol=0.08){ if(!window.audioOn) return; try{ const C=window.AudioContext||window.webkitAudioContext; if(!window._audioCtx) window._audioCtx=new C(); const ctx=window._audioCtx; const o=ctx.createOscillator(); const g=ctx.createGain(); o.type='sine'; o.frequency.value=freq; g.gain.value=vol; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+dur);}catch(e){} }
+
+  function updateHeader(){
+    document.getElementById('ui-points').textContent = state.points;
+    document.getElementById('ui-mult').textContent = 'x'+state.multiplier;
+    const mr = document.getElementById('ui-mult-remaining');
+    mr.textContent = state.multiplier>1 ? (state.remainingGames===-1 ? 'Permanente' : 'Partite rimanenti: '+state.remainingGames) : '';
+  }
+
+  /* ===== initial UI binding ===== */
+  updateHeader();
+  document.querySelectorAll('.game-btn').forEach(b => b.addEventListener('click', ()=> startGame(b.dataset.game)));
+  document.getElementById('open-shop').addEventListener('click', ()=> showScreen('shop'));
+  document.getElementById('back-home-from-shop').addEventListener('click', ()=> showScreen('home'));
+  document.getElementById('btn-home').addEventListener('click', ()=> showScreen('home'));
+  document.getElementById('btn-replay').addEventListener('click', ()=> startGame(state.currentGame));
+  document.getElementById('reset-progress').addEventListener('click', ()=> {
+    if(confirm('Azzerare punti, inventario e domande usate?')) {
+      localStorage.removeItem(LS.points); localStorage.removeItem(LS.inventory); localStorage.removeItem(LS.quizUsed);
+      state.points = 0; state.inventory = JSON.parse(JSON.stringify(defaultInventory)); state.quizUsed.clear();
+      persist(); renderInventory(); toast('Progresso azzerato');
+    }
+  });
+
+  // audio toggle
+  window.audioOn = false;
+  document.getElementById('audio-toggle').addEventListener('click', ()=>{
+    window.audioOn = !window.audioOn;
+    document.getElementById('audio-toggle').textContent = window.audioOn ? 'Audio On' : 'Audio Off';
+  });
+
+  function showScreen(name){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-'+name).classList.add('active');
+    updateHeader();
+    if(name === 'shop') renderInventory();
+  }
+
+  /* ===== SHOP: buying boosts (adds to boosts list) ===== */
+  document.querySelectorAll('[data-add]').forEach(b => {
+    b.addEventListener('click', ()=>{
+      const conf = JSON.parse(b.getAttribute('data-add'));
+      if(state.points < conf.price){ toast('Punti insufficienti'); beep(220,0.08,0.12); return; }
+      state.points -= conf.price;
+      const boost = { uid: uid(), label: conf.label, icon: conf.icon || '⚡', price: conf.price, meta: { value: conf.value, games: conf.games } };
+      state.inventory.boosts.push(boost);
+      persist();
+      renderInventory();
+      toast(conf.label + ' aggiunto all\'inventario');
+    });
+  });
+
+  /* ===== SHOP: gadgets with quantity modal ===== */
+  // modal elements
+  const modalWrap = document.getElementById('modal-qty');
+  const modalBackdrop = document.getElementById('modal-backdrop');
+  const modalTitle = document.getElementById('modal-title');
+  const modalInput = document.getElementById('modal-qty-input');
+  const modalPrice = document.getElementById('modal-price');
+  const modalConfirm = document.getElementById('modal-confirm');
+  const modalCancel = document.getElementById('modal-cancel');
+
+  let currentGadget = null; // hold gadget config while modal open
+
+  // open modal when gadget button clicked
+  document.querySelectorAll('[data-gadget]').forEach(b => {
+    b.addEventListener('click', ()=>{
+      const cfg = JSON.parse(b.getAttribute('data-gadget'));
+      currentGadget = cfg;
+      modalTitle.textContent = `Quanti ${cfg.label} vuoi comprare?`;
+      modalInput.value = 1;
+      modalPrice.textContent = `Prezzo totale: ${cfg.price} pt`;
+      modalWrap.style.display = 'block';
+      modalBackdrop.style.opacity = 0;
+      setTimeout(()=> modalBackdrop.style.opacity = 1, 16);
+      modalInput.focus();
+      // update price on change
+      modalInput.oninput = ()=> {
+        const q = Math.max(1, Math.floor(Number(modalInput.value) || 1));
+        modalInput.value = q;
+        modalPrice.textContent = `Prezzo totale: ${q * cfg.price} pt`;
+      };
+    });
+  });
+
+  modalCancel.addEventListener('click', ()=> {
+    modalWrap.style.display = 'none';
+    currentGadget = null;
+  });
+
+  modalConfirm.addEventListener('click', ()=> {
+    if(!currentGadget) return;
+    const qty = Math.max(1, Math.floor(Number(modalInput.value) || 1));
+    const total = qty * currentGadget.price;
+    if(state.points < total){ toast('Punti insufficienti'); beep(220,0.08,0.12); return; }
+    // subtract points and add to aggregated inventory
+    state.points -= total;
+    const gid = currentGadget.id;
+    if(!state.inventory.gadgets[gid]) {
+      state.inventory.gadgets[gid] = { id: gid, label: currentGadget.label, icon: currentGadget.icon || '🎁', price: currentGadget.price, qty: 0 };
+    }
+    state.inventory.gadgets[gid].qty += qty;
+    persist();
+    renderInventory();
+    modalWrap.style.display = 'none';
+    toast(`${qty} × ${currentGadget.label} acquistati`);
+    currentGadget = null;
+  });
+
+  // close modal if backdrop clicked
+  modalBackdrop.addEventListener('click', (e)=> {
+    if(e.target === modalBackdrop) { modalWrap.style.display='none'; currentGadget = null; }
+  });
+
+  /* ===== INVENTORY UI: aggregated gadgets + boosts list ===== */
+  function renderInventory(){
+    const list = document.getElementById('inventory-list');
+    list.innerHTML = '';
+    const inv = state.inventory;
+
+    // Gadgets aggregated (show first)
+    const gadgetKeys = Object.keys(inv.gadgets || {});
+    if(gadgetKeys.length > 0){
+      gadgetKeys.forEach(k=>{
+        const g = inv.gadgets[k];
+        const row = document.createElement('div'); row.className = 'inv-item';
+        const left = document.createElement('div'); left.className = 'inv-left';
+        const icon = document.createElement('div'); icon.className = 'inv-icon'; icon.textContent = g.icon || '🎁';
+        const meta = document.createElement('div'); meta.innerHTML = `<div style="font-weight:800">${g.label}</div><div class="small muted">Prezzo unitario: ${g.price} pt</div>`;
+        left.appendChild(icon); left.appendChild(meta);
+        const right = document.createElement('div'); right.style.display='flex'; right.style.alignItems='center'; right.style.gap='8px';
+        const cnt = document.createElement('div'); cnt.className = 'count-bubble'; cnt.textContent = g.qty + ' ×';
+        const btnUse = document.createElement('button'); btnUse.className = 'btn ghost'; btnUse.textContent = 'Usa 1'; // sample action, cosmetic
+        btnUse.addEventListener('click', ()=> {
+          if(g.qty <= 0) return;
+          g.qty--; // using gadget is cosmetic; could implement effects
+          if(g.qty <= 0) delete state.inventory.gadgets[k];
+          persist(); renderInventory();
+          toast(`Usato 1 ${g.label}`);
+        });
+        const btnDel = document.createElement('button'); btnDel.className='btn ghost'; btnDel.textContent='Elimina';
+        btnDel.addEventListener('click', ()=> {
+          if(!confirm(`Vuoi eliminare tutto (${g.qty}) ${g.label}?`)) return;
+          delete state.inventory.gadgets[k];
+          persist(); renderInventory();
+          toast('Eliminato');
+        });
+        right.appendChild(cnt); right.appendChild(btnUse); right.appendChild(btnDel);
+        row.appendChild(left); row.appendChild(right);
+        list.appendChild(row);
+      });
+    }
+
+    // Boosts list (each boost as separate entry)
+    if(inv.boosts.length > 0){
+      inv.boosts.forEach((b, idx) => {
+        const row = document.createElement('div'); row.className='inv-item';
+        const left = document.createElement('div'); left.className='inv-left';
+        const icon = document.createElement('div'); icon.className='inv-icon'; icon.textContent = b.icon || '⚡';
+        const meta = document.createElement('div'); meta.innerHTML = `<div style="font-weight:800">${b.label}</div><div class="small muted">${b.meta.games===-1? 'Permanente' : b.meta.games + ' partite'}</div>`;
+        left.appendChild(icon); left.appendChild(meta);
+        const right = document.createElement('div'); right.style.display='flex'; right.style.gap='8px';
+        const act = document.createElement('button'); act.className='btn'; act.textContent='Attiva';
+        act.addEventListener('click', ()=> {
+          // activate boost (consumable vs permanent)
+          if(b.meta.games === -1){
+            // mark as equipped permanent
+            state.boostsActive.push({ uid: b.uid, label: b.label, meta: {value: b.meta.value, games: -1}, equipped: true });
+            state.multiplier = b.meta.value; state.remainingGames = -1;
+            persist(); renderInventory(); toast(b.label + ' equipaggiato');
+          } else {
+            // consumable: apply and remove one instance
+            state.multiplier = Math.max(state.multiplier, b.meta.value);
+            if(state.remainingGames !== -1) state.remainingGames = (state.remainingGames||0) + b.meta.games;
+            state.boostsActive.push({ uid: b.uid, label: b.label, meta: {value: b.meta.value, games: b.meta.games}, ts: Date.now() });
+            // remove from inventory (consumed copy)
+            state.inventory.boosts.splice(idx,1);
+            persist(); renderInventory(); toast(b.label + ' attivato');
+          }
+        });
+        const del = document.createElement('button'); del.className='btn ghost'; del.textContent='Elimina';
+        del.addEventListener('click', ()=> {
+          if(!confirm('Eliminare questo boost dall\'inventario?')) return;
+          state.inventory.boosts.splice(idx,1);
+          persist(); renderInventory();
+          toast('Eliminato');
+        });
+        right.appendChild(act); right.appendChild(del);
+        row.appendChild(left); row.appendChild(right);
+        list.appendChild(row);
+      });
+    }
+
+    // fallback
+    if(gadgetKeys.length===0 && state.inventory.boosts.length===0){
+      list.appendChild(Object.assign(document.createElement('div'), {textContent: 'Inventario vuoto', className:'muted'}));
+    }
+  }
+
+  /* ===== Section: games (kept simple, with animations) ===== */
+  function startGame(id){
+    state.currentGame = id;
+    const wrap = document.getElementById('game-card');
+    wrap.innerHTML = '';
+    showScreen('game');
+    switch(id){
+      case 'clicker': renderClicker(); break;
+      case 'reaction': renderReaction(); break;
+      case 'guess': renderGuess(); break;
+      case 'memory': renderMemory(); break;
+      case 'quiz': renderQuiz(); break;
+      case 'tapseq': renderTapSeq(); break;
+      case 'mole': renderMole(); break;
+      case 'simon': renderSimon(); break;
+      case 'wheel': renderWheel(); break;
+      case 'slot': renderSlot(); break;
+      default: wrap.textContent = 'Gioco non trovato';
+    }
+  }
+
+  // simple helper to create elements
+  function el(t, txt){ const e = document.createElement(t); if(txt!==undefined) e.textContent = txt; return e; }
+  function row(...els){ const r = document.createElement('div'); r.className='row'; els.forEach(x=>r.appendChild(x)); return r; }
+
+  // clicker
+  function renderClicker(){
+    const wrap = document.getElementById('game-card');
+    const title = el('h3','Click Veloce (7s)'); const count = el('div','Clic: 0'); count.className='muted';
+    const btn = el('button','Cliccami!'); btn.className='btn'; btn.disabled=true;
+    const start = el('button','Inizia'); start.className='btn';
+    const stop = el('button','Termina'); stop.className='btn ghost'; stop.disabled=true;
+    let clicks=0, left=7, timer=null;
+    btn.addEventListener('click', ()=>{ clicks++; count.textContent = 'Clic: ' + clicks; btn.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:120}); });
+    start.addEventListener('click', ()=>{ clicks=0; left=7; btn.disabled=false; stop.disabled=false; start.disabled=true; timer = setInterval(()=>{ left--; title.textContent = `Click Veloce (${left}s)`; if(left<=0){ clearInterval(timer); btn.disabled=true; stop.disabled=true; start.disabled=false; title.textContent='Click Veloce (7s)'; addPoints(Math.max(10,clicks)); } },1000); });
+    stop.addEventListener('click', ()=>{ clearInterval(timer); btn.disabled=true; stop.disabled=true; start.disabled=false; title.textContent='Click Veloce (7s)'; addPoints(Math.max(10,clicks)); });
+    wrap.appendChild(title); wrap.appendChild(count); wrap.appendChild(row(btn,start,stop));
+  }
+
+  // reaction (penalty for early)
+  function renderReaction(){
+    const wrap = document.getElementById('game-card');
+    const title = el('h3','Reazione'); const info = el('div','Tocca appena diventa verde. Clic prematuro = -10 pt'); info.className='muted';
+    const btn = el('button','Attendi...'); btn.className='btn';
+    const start = el('button','Inizia'); start.className='btn';
+    let waiting=false, active=false, t0=null, timeout=null;
+    btn.addEventListener('click', ()=>{
+      if(waiting && !active){ state.points = Math.max(0, state.points - 10); persist(); toast('-10 pt (prematuro)'); beep(180,0.12,0.18); clearTimeout(timeout); waiting=false; start.disabled=false; btn.textContent='Attendi...'; btn.style.background=''; }
+      else if(active && t0){ const dt = Math.round(performance.now() - t0); let base = dt<200?12:dt<350?8:dt<600?5:2; addPoints(base); btn.textContent = `Tempo: ${dt} ms`; btn.disabled=true; start.disabled=false; t0=null; active=false; }
+    });
+    start.addEventListener('click', ()=>{
+      start.disabled=true; btn.textContent='Attendi...'; btn.style.background=''; waiting=true; active=false; t0=null;
+      timeout = setTimeout(()=>{ t0 = performance.now(); btn.textContent='ORA!'; btn.style.background='linear-gradient(180deg,#1edb84,#10a966)'; waiting=false; active=true; }, 800 + Math.random()*1600);
+    });
+    wrap.appendChild(title); wrap.appendChild(info); wrap.appendChild(btn); wrap.appendChild(start);
+  }
+
+  // guess with scoring by tries
+  function renderGuess(){
+    const wrap = document.getElementById('game-card');
+    let target = rand(1,100), tries=0;
+    const title = el('h3','Indovina Numero (1–100)'); const info = el('div','Tentativi illimitati'); info.className='muted';
+    const inp = document.createElement('input'); inp.type='number'; inp.min=1; inp.max=100; inp.placeholder='Numero...';
+    const tryB = el('button','Prova'); tryB.className='btn'; const feed = el('div',''); feed.className='muted'; const replay = el('button','Ricomincia'); replay.className='btn ghost';
+    tryB.addEventListener('click', ()=>{ const v = Number(inp.value); if(!v) return; tries++; if(v===target){ const base = scoreByTries(tries); addPoints(base); feed.textContent = `Corretto! +${base} pt in ${tries} tentativi`; inp.disabled=true; tryB.disabled=true; } else { feed.textContent = v<target? 'Troppo basso' : 'Troppo alto'; beep(220,0.05,0.08); } });
+    replay.addEventListener('click', ()=>{ target = rand(1,100); tries=0; inp.value=''; inp.disabled=false; tryB.disabled=false; feed.textContent=''; });
+    wrap.appendChild(title); wrap.appendChild(info); wrap.appendChild(row(inp, tryB)); wrap.appendChild(feed); wrap.appendChild(replay);
+  }
+  function scoreByTries(n){ if(n===1) return 500; if(n===2) return 200; if(n===3) return 75; if(n===4) return 30; if(n>=5 && n<=8) return 15; if(n===9||n===10) return 10; return 4; }
+
+  // memory
+  function renderMemory(){
+    const wrap = document.getElementById('game-card');
+    const title = el('h3','Memory (4x3)'); const info = el('div','Trova le coppie'); info.className='muted';
+    const board = document.createElement('div'); board.className='board'; board.style.gridTemplateColumns = 'repeat(4,1fr)';
+    const start = el('button','Inizia'); start.className='btn';
+    const symbols = ['🍎','🍌','🍇','🍒','🥝','🍊'];
+    let first=null, second=null, locked=false, pairs=0;
+    function setup(){ board.innerHTML=''; pairs=0; first=null; second=null; locked=false; const deck = shuffle([...symbols,...symbols]); deck.forEach(s=>{ const c = document.createElement('button'); c.className='cell'; c.textContent='?'; c.style.fontSize='22px'; c.dataset.sym = s; c.addEventListener('click', ()=>{ if(locked || c.textContent!=='?') return; c.textContent = s; if(!first) first=c; else { second=c; check(); } }); board.appendChild(c); }); }
+    function check(){ locked=true; setTimeout(()=>{ if(first.dataset.sym===second.dataset.sym){ first.disabled=second.disabled=true; pairs++; addPoints(3); } else { first.textContent='?'; second.textContent='?'; } first=second=null; locked=false; if(pairs===symbols.length){ addPoints(10); toast('Memory completato'); } },450); }
+    start.addEventListener('click', setup); setup();
+    wrap.appendChild(title); wrap.appendChild(info); wrap.appendChild(board); wrap.appendChild(start);
+  }
+
+  // tap seq (timer from first correct to last)
+  function renderTapSeq(){
+    const wrap = document.getElementById('game-card');
+    const title = el('h3','Tap Sequenziale 1→10'); const info = el('div','Timer parte al primo tocco corretto'); info.className='muted';
+    const board = document.createElement('div'); board.className='board'; board.style.gridTemplateColumns='repeat(5,1fr)';
+    const nums = shuffle([1,2,3,4,5,6,7,8,9,10]);
+    let next=1, t0=null;
+    nums.forEach(n=>{ const b=document.createElement('button'); b.className='cell'; b.textContent = n; b.addEventListener('click', ()=>{ if(n!==next){ b.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:160}); beep(220,0.04,0.08); return; } if(next===1) t0 = performance.now(); b.disabled=true; b.style.opacity='.6'; next++; if(next>10){ const sec = (performance.now() - t0)/1000; let base = sec<=6?25:sec<=9?18:sec<=12?14:sec<=18?10:6; addPoints(base); toast(`Tempo: ${sec.toFixed(1)}s (+${base})`); } }); board.appendChild(b); });
+    wrap.appendChild(title); wrap.appendChild(info); wrap.appendChild(board);
+  }
+
+  // mole with timer
+  function renderMole(){
+    const wrap = document.getElementById('game-card');
+    const title = el('h3','Whac-a-Mole (10s)'); const info = el('div','Tappa le talpe'); info.className='muted';
+    const area = document.createElement('div'); area.className='mole-area';
+    const start = el('button','Inizia'); start.className='btn';
+    let playing=false, hits=0, moleTimer=null, endTimer=null;
+    function spawn(){ if(!playing) return; area.innerHTML=''; const m = document.createElement('div'); m.className='mole'; const w = area.clientWidth, h = area.clientHeight, s = 56; m.style.left = Math.max(0, Math.random()*(w-s)) + 'px'; m.style.top = Math.max(0, Math.random()*(h-s)) + 'px'; m.addEventListener('click', ()=>{ if(!playing) return; hits++; beep(750,0.04,0.08); spawn(); }); area.appendChild(m); moleTimer = setTimeout(spawn, 400 + Math.random()*700); }
+    start.addEventListener('click', ()=>{ if(playing) return; playing=true; hits=0; area.innerHTML=''; spawn(); clearTimeout(endTimer); endTimer = setTimeout(()=>{ playing=false; clearTimeout(moleTimer); area.innerHTML=''; addPoints(Math.max(10,hits)); toast('Colpi: '+hits); },10000); });
+    wrap.appendChild(title); wrap.appendChild(info); wrap.appendChild(area); wrap.appendChild(start);
+  }
+
+  // simon with flash
+  function renderSimon(){
+    const wrap = document.getElementById('game-card');
+    const title = el('h3','Ricorda Sequenza (Simon)'); const info = el('div','La sequenza viene mostrata con flash'); info.className='muted';
+    const colors = [{id:'rosso',color:'#ff3b3b',freq:480},{id:'giallo',color:'#ffd400',freq:520},{id:'verde',color:'#22d07a',freq:560},{id:'blu',color:'#3ea1ff',freq:600}];
+    const grid = document.createElement('div'); grid.className='board'; grid.style.gridTemplateColumns='repeat(2,1fr);gap:8px';
+    const btns = {};
+    colors.forEach(c=>{ const b=document.createElement('button'); b.className='cell'; b.style.background=c.color; b.style.color='#001'; b.style.fontWeight='800'; b.textContent=c.id; b.addEventListener('click', ()=> playerClick(c.id)); btns[c.id] = {el:b,freq:c.freq}; grid.appendChild(b); });
+    const start = el('button','Inizia'); start.className='btn';
+    const level = el('div','Livello: 0'); level.className='muted';
+    let seq=[], showing=false, idx=0;
+    function flash(id, delay=0){ setTimeout(()=>{ btns[id].el.classList.add('flash'); beep(btns[id].freq,0.12,0.12); setTimeout(()=>btns[id].el.classList.remove('flash'),380); }, delay); }
+    function showSeq(){ showing=true; let i=0; const step = ()=>{ if(i>=seq.length){ showing=false; idx=0; return; } flash(seq[i], i*700); i++; setTimeout(step,700); }; step(); }
+    function nextLevel(){ const pick = colors[Math.floor(Math.random()*colors.length)].id; seq.push(pick); level.textContent = 'Livello: '+seq.length; setTimeout(showSeq, 250); }
+    function playerClick(id){
+      if(showing) return;
+      if(id === seq[idx]){ idx++; if(idx >= seq.length){ addPoints(2 + seq.length); toast('Livello completato'); nextLevel(); } }
+      else { toast('Sbagliato'); seq=[]; level.textContent='Livello: 0'; beep(180,0.18,0.16); }
+    }
+    start.addEventListener('click', ()=>{ seq=[]; nextLevel(); });
+    wrap.appendChild(title); wrap.appendChild(info); wrap.appendChild(level); wrap.appendChild(grid); wrap.appendChild(start);
+  }
+
+  /* ===== WHEEL (with spin animation) ===== */
+  function renderWheel(){
+    const wrap = document.getElementById('game-card'); wrap.innerHTML='';
+    const title = el('h3','Ruota della Fortuna'); const info = el('div','Costo 350 pt'); info.className='muted';
+    const wheel = document.createElement('div'); wheel.className='wheel';
+    const center = el('div','RUOTA'); center.style.fontWeight='900'; center.style.color='#fff'; center.style.position='absolute';
+    wheel.appendChild(center);
+    const spin = el('button','Gira — 350 pt'); spin.className='btn';
+    const res = el('div',''); res.className='muted';
+    const sectors = ['190','350','X5','X6','X10','500','BANK','1000','1500'];
+    spin.addEventListener('click', ()=>{
+      if(state.points < 350){ toast('Punti insufficienti'); beep(220,0.08,0.12); return; }
+      state.points -= 350; persist();
+      const idx = Math.floor(Math.random()*sectors.length);
+      const spins = 6 + Math.floor(Math.random()*6);
+      const anglePer = 360/sectors.length; const finalAngle = 360*spins + idx*anglePer + anglePer/2;
+      wheel.style.transform = `rotate(${finalAngle}deg)`;
+      setTimeout(()=>{ const prize = sectors[idx]; handleWheelPrize(prize); wheel.style.transition='none'; wheel.style.transform = `rotate(${(idx*anglePer)+anglePer/2}deg)`; setTimeout(()=> wheel.style.transition='transform 4s cubic-bezier(.17,.67,.22,1)',50); },4200);
+    });
+    function handleWheelPrize(p){
+      res.textContent = 'Risultato: ' + p;
+      if(p === 'BANK'){ state.points = 0; persist(); toast('Bancarotta!'); beep(120,0.28,0.2); return; }
+      if(p.startsWith('X')){ // add that boost to inventory
+        state.inventory.boosts.push({ uid: uid(), label: p + ' (ruota)', icon:'🎲', price:0, meta:{value: Number(p.slice(1)), games:1} });
+        persist(); renderInventory(); toast('Hai vinto ' + p + ' (aggiunto all\'inventario)'); return;
+      }
+      addPoints(Number(p));
+    }
+    wrap.appendChild(title); wrap.appendChild(info); wrap.appendChild(wheel); wrap.appendChild(spin); wrap.appendChild(res);
+  }
+
+  /* ===== SLOT (cost 200) ===== */
+  function renderSlot(){
+    const wrap = document.getElementById('game-card'); wrap.innerHTML='';
+    const title = el('h3','Slot Machine'); const info = el('div','Costo 200 pt — vinci solo se i tre simboli sono uguali'); info.className='muted';
+    const reelsWrap = document.createElement('div'); reelsWrap.className='row';
+    const r1 = el('div','-'); r1.className='reel'; const r2 = el('div','-'); r2.className='reel'; const r3 = el('div','-'); r3.className='reel';
+    reelsWrap.appendChild(r1); reelsWrap.appendChild(r2); reelsWrap.appendChild(r3);
+    const spin = el('button','Spin — 200 pt'); spin.className='btn';
+    const msg = el('div',''); msg.className='muted';
+    const prizes = ['500','1000','3000','2000','1500','2500','X100','X1000','BANK','350','190'];
+    spin.addEventListener('click', ()=>{
+      if(state.points < 200){ toast('Punti insufficienti'); beep(220,0.08,0.12); return; }
+      state.points -= 200; persist();
+      // visual spin effect
+      r1.classList.add('spin'); r2.classList.add('spin'); r3.classList.add('spin');
+      const stops = [randChoice(prizes), randChoice(prizes), randChoice(prizes)];
+      setTimeout(()=>{ r1.classList.remove('spin'); r1.textContent = stops[0]; }, 700);
+      setTimeout(()=>{ r2.classList.remove('spin'); r2.textContent = stops[1]; }, 1000);
+      setTimeout(()=>{ r3.classList.remove('spin'); r3.textContent = stops[2]; evaluateSlot(stops); }, 1500);
+    });
+    function evaluateSlot(stops){
+      if(stops[0] === stops[1] && stops[1] === stops[2]){
+        const p = stops[0];
+        if(p === 'BANK'){ state.points = 0; persist(); toast('Bancarotta!'); beep(100,0.28,0.22); return; }
+        if(p.startsWith('X')){ state.inventory.boosts.push({ uid: uid(), label: p+' (slot)', icon:'🎰', price:0, meta:{value: Number(p.slice(1)), games:1} }); persist(); renderInventory(); toast('Hai vinto ' + p + ' (aggiunto all\'inventario)'); return; }
+        addPoints(Number(p)); toast('Hai vinto ' + p + ' pt');
+      } else {
+        toast('Nessuna vincita: servono 3 simboli uguali');
+      }
+    }
+    wrap.appendChild(title); wrap.appendChild(info); wrap.appendChild(reelsWrap); wrap.appendChild(spin); wrap.appendChild(msg);
+  }
+
+  /* ===== QUIZ generator (compact) ===== */
+  // For brevity we generate many non-math questions dynamically.
+  // Re-using a compact version of the generator used earlier.
+  const BASE = {
+    capitals: [['Italia','Roma'],['Francia','Parigi'],['Spagna','Madrid'],['Germania','Berlino'],['Portogallo','Lisbona'],['USA','Washington'],['Giappone','Tokyo'],['Cina','Pechino']],
+    elements: [['Idrogeno','H'],['Elio','He'],['Ossigeno','O'],['Carbonio','C']],
+    authors: [['Dante Alighieri','Divina Commedia'],['Italo Calvino','Il barone rampante'],['Umberto Eco','Il nome della rosa']],
+    animals: [['delfino','mammifero'],['aquila','uccello'],['squalo','pesce']],
+    misc: [['Cinema','Chi ha diretto "La vita è bella"?','Roberto Benigni'],['Cucina','Formaggio per tiramisù?','Mascarpone']]
+  };
+
+  function shuffle(a){ return a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]); }
+  function pickDifferent(pool, avoid, n){ return shuffle(pool.filter(x=>x!==avoid)).slice(0,n); }
+  function buildQuestionBank(){
+    const out = [];
+    function push(q){ out.push(Object.assign({id:'Q'+out.length}, q)); }
+    BASE.capitals.forEach(([c,cap])=>{
+      push({cat:'Geo',diff:'Medio',type:'open',q:`Qual è la capitale di ${c}?`,a:cap});
+      const wrong = pickDifferent(BASE.capitals.map(x=>x[1]), cap, 3);
+      push({cat:'Geo',diff:'Facile',type:'mcq',q:`Scegli la capitale di ${c}`,options:shuffle([cap,...wrong]),a:cap});
+    });
+    BASE.elements.forEach(([el,sym])=> push({cat:'Scienze',diff:'Medio',type:'open',q:`Simbolo di ${el}?`,a:sym}));
+    BASE.authors.forEach(([au,w])=> push({cat:'Lettere',diff:'Difficile',type:'open',q:`Chi ha scritto "${w}"?`,a:au}));
+    BASE.animals.forEach(([a,c])=> push({cat:'Natura',diff:'Facile',type:'mcq',q:`${capitalize(a)} è un:`,options:shuffle([c,...pickDifferent(['mammifero','uccello','rettile','pesce','anfibio'],c,3)]),a:c}));
+    BASE.misc.forEach(([cat,q,a])=> push({cat:cat,diff:'Impossibile',type:'open',q:q,a:a}));
+    // generate synthetic until 500
+    let i=0;
+    while(out.length < 520 && i<2000){
+      const c = BASE.capitals[i % BASE.capitals.length];
+      if(c) push({cat:'Geo',diff:'Medio',type:'open',q:`Qual è la capitale di ${c[0]}?`,a:c[1]});
+      i++;
+    }
+    return shuffle(out).map((q,i)=>({ ...q, id:'Q'+i }));
+  }
+  const QUIZ_BANK = buildQuestionBank();
+  const pointsByDiff = { 'Facile':2, 'Medio':5, 'Difficile':8, 'Impossibile':15 };
+  function renderQuiz(){
+    const wrap = document.getElementById('game-card'); wrap.innerHTML='';
+    const title = el('h3','Quiz 500+'); const note = el('div','Scegli filtri e premi "Estrai Domanda"'); note.className='muted';
+    const catSel = document.createElement('select'); ['Tutte','Geo','Scienze','Lettere','Natura','Cinema'].forEach(c=>catSel.appendChild(new Option(c,c)));
+    const diffSel = document.createElement('select'); ['Tutte','Facile','Medio','Difficile','Impossibile'].forEach(d=>diffSel.appendChild(new Option(d,d)));
+    const start = el('button','Estrai Domanda'); start.className='btn';
+    const container = el('div');
+    const qBox = el('div'); qBox.style.display='none'; const qChip = el('div'); qChip.className='small muted';
+    const qText = el('div'); qText.style.margin='8px 0'; const ansBox = el('div');
+    start.addEventListener('click', ()=>{
+      const cat = catSel.value, diff = diffSel.value;
+      const q = QUIZ_BANK.find(x => !state.quizUsed.has(x.id) && (cat==='Tutte' || x.cat === cat) && (diff==='Tutte' || x.diff === diff));
+      if(!q){ toast('Domande esaurite per i filtri'); return; }
+      state.quizUsed.add(q.id); persist();
+      qChip.textContent = `${q.cat} • ${q.diff} • ${pointsByDiff[q.diff] || 2} pt`;
+      qText.textContent = q.q; ansBox.innerHTML=''; qBox.style.display='block';
+      if(q.type === 'mcq'){
+        q.options.forEach(opt=>{
+          const b = el('button', opt); b.className='btn'; b.style.display='block'; b.style.margin='6px 0';
+          b.addEventListener('click', ()=>{ Array.from(ansBox.querySelectorAll('button')).forEach(x=>x.disabled=true); if(normalize(opt)===normalize(q.a)){ addPoints(pointsByDiff[q.diff]||2); b.style.border='2px solid var(--good)'; } else { b.style.border='2px solid var(--bad)'; } });
+          ansBox.appendChild(b);
+        });
+      } else {
+        const inp = document.createElement('input'); inp.placeholder='Risposta...';
+        const send = el('button','Conferma'); send.className='btn';
+        send.addEventListener('click', ()=>{ Array.from(ansBox.querySelectorAll('button')).forEach(x=>x.disabled=true); if(normalize(inp.value) === normalize(q.a)){ addPoints(pointsByDiff[q.diff]||2); toast('Corretto!'); } else { toast('Sbagliato — corretto: '+q.a); } });
+        ansBox.appendChild(inp); ansBox.appendChild(send);
+      }
+    });
+    const back = el('button','Nuova Domanda'); back.className='btn ghost'; back.addEventListener('click', ()=> qBox.style.display='none');
+    qBox.appendChild(qChip); qBox.appendChild(qText); qBox.appendChild(ansBox); qBox.appendChild(back);
+    container.appendChild(catSel); container.appendChild(diffSel); container.appendChild(start); container.appendChild(qBox);
+    wrap.appendChild(title); wrap.appendChild(note); wrap.appendChild(container);
+  }
+
+  /* ===== utilities ===== */
+  function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  function randChoice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+  function normalize(s){ return String(s||'').trim().toLowerCase(); }
+  function capitalize(s){ return s && s.charAt(0).toUpperCase() + s.slice(1); }
+  function pickDifferent(pool, avoid, n){ return shuffle(pool.filter(x=>x!==avoid)).slice(0,n); }
+
+  /* ===== adding points & reducing boost uses ===== */
+  function addPoints(raw){
+    const gained = Math.max(0, Math.round(raw * state.multiplier));
+    state.points += gained;
+    // decrease games for active consumable boosts (we model that each addPoints consumes 1 game from non-perm boosts)
+    state.boostsActive = state.boostsActive.map(b => {
+      if(b.meta && b.meta.games && b.meta.games !== -1){
+        b.meta.games -= 1;
+        if(b.meta.games <= 0) b.expired = true;
+      }
+      return b;
+    });
+    // remove expired boosts
+    const expired = state.boostsActive.filter(b => b.expired);
+    if(expired.length){
+      state.boostsActive = state.boostsActive.filter(b => !b.expired);
+      // recompute multiplier: prefer highest remaining boost or permanent
+      const perm = state.boostsActive.find(b => b.meta && b.meta.games === -1 && b.equipped);
+      if(perm){ state.multiplier = perm.meta.value; state.remainingGames = -1; }
+      else {
+        const nonperm = state.boostsActive.reduce((acc,b) => (!acc || (b.meta && b.meta.games > (acc.meta?acc.meta.games:0) && b.meta.value> (acc.meta?acc.meta.value:0))) ? b : acc, null);
+        if(nonperm){ state.multiplier = nonperm.meta.value; state.remainingGames = nonperm.meta.games || 0; } else { state.multiplier = 1; state.remainingGames = 0; }
+      }
+    }
+    persist();
+    if(gained > 0) { beep(880,0.06,0.12); toast('+'+gained+' pt'); } else { beep(220,0.06,0.08); }
+  }
+
+  /* ===== start app ===== */
+  updateHeader();
+  renderInventory();
+
+  /* ===== initial demo points (optional) ===== */
+  // if you want to start with some points for testing, uncomment:
+  // state.points = 2000; persist(); updateHeader();
+
+  /* ===== helper functions exposed for future use ===== */
+  window._mg = { state, persist, renderInventory };
+});
+
+/* ===== helper functions outside DOMContentLoaded for small utilities used inside functions above ===== */
+function shuffle(a){ return a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]); }
+function randChoice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+</script>
+</body>
+</html>
